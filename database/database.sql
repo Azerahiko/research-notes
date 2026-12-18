@@ -1,0 +1,46 @@
+CREATE DATABASE IF NOT EXISTS db_research_notes
+        CHARACTER SET utf8mb4 
+        COLLATE utf8mb4_unicode_ci;
+
+USE db_research_notes;
+
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nama VARCHAR (100) NOT NULL,
+    username VARCHAR (50) NOT NULL UNIQUE,
+    password VARCHAR (255) NOT NULL,
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)   ENGINE = InnoDB;
+
+CREATE TABEL notes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    judul VARCHAR (255) NOT NULL,
+    nama_fitur VARCHAR (100) NOT NULL,
+    isi_catatan TEXT NOT NULL,
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    diperbarui_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+)   ENGINE = InnoDB;
+
+CREATE TABLE findings (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    note_id INT NOT NULL,
+    nama_fitur VARCHAR (100) NOT NULL,
+    lokasi_halaman VARCHAR (150) NOT NULL,
+    kategori ENUM('UI/UX', 'Sistem', 'Keamanan') NOT NULL
+    keparahan ENUM('Rendah', 'Sedang', 'Tinggi') NOT NULL DEFAULT 'Sedang',
+    masalah TEXT NOT NULL,
+    dampak TEXT NULL,
+    solusi TEXT NULL,
+    bukti_gambar VARCHAR(255) NULL,
+    status ENUM('Baru', 'Dianalisis', 'Selesai') NOT NULL DEFAULT "Baru",
+    dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    diperbarui_pada TIMESTAMP DEFAULT ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON UPDATE CASCADE,
+    FOREIGN KEY (note_id) REFERENCES notes(id) ON UPDATE SET NULL
+)   ENGINE=InnoDB;
+
+INSERT INTO users (nama, username, password)
+    VALUES ('azerahiko', 'admin', '$2y$12$ky7oGcCkKhWoBjai4uyrPudcmN01tdd05jQV4gcm0l5ZvkuVKc3AG%');
