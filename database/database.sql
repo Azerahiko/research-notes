@@ -38,8 +38,8 @@ CREATE TABLE findings (
     status ENUM ('Baru', 'Dianalisis', 'Selesai') NOT NULL DEFAULT "Baru",
     dibuat_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     diperbarui_pada TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users (id) ON UPDATE CASCADE,
-    FOREIGN KEY (note_id) REFERENCES notes (id) ON UPDATE SET NULL
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE ON UPDATE CASCADE,
+    FOREIGN KEY (note_id) REFERENCES notes (id) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE = InnoDB;
 
 INSERT INTO
@@ -48,5 +48,5 @@ VALUES
     (
         'azerahiko',
         'admin',
-        '$2y$12$ky7oGcCkKhWoBjai4uyrPudcmN01tdd05jQV4gcm0l5ZvkuVKc3AG%'
+        '$2y$12$9azd8CUv7LEIZziVhm4vsOq8EOzvK3/nEE7W5c6UHvaq4qOriC3qG'
     );
