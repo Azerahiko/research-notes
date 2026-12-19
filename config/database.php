@@ -1,4 +1,6 @@
 <?php
+// Config awal: konstanta, DB, session, helper.
+
 define('BASE_URL', '/research-notes');
 define('TARGET_APP', 'LifeFit');
 define('TARGET_URL', 'https://lifefit.page.gd/');
@@ -29,10 +31,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Escape output HTML.
 function esc(?string $text): string {
     return htmlspecialchars($text ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+// Token CSRF per session.
 function csrf_token(): string {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -40,6 +44,7 @@ function csrf_token(): string {
     return $_SESSION['csrf_token'];
 }
 
+// Bandingkan token pakai hash_equals
 function verify_csrf(?string $token): bool {
     return isset($_SESSION['csrf_token'])
         && is_string($token)

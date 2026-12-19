@@ -1,4 +1,6 @@
-<?php $active_menu = $active_menu ?? ''; ?>
+<?php
+$active_menu = $active_menu ?? '';
+?>
 <aside class="sidebar no-print">
     <div class="sidebar-brand">
         <h2>Research Notes</h2>

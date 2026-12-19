@@ -28,6 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         mysqli_stmt_close($stmt);
 
         if ($user && password_verify($password, $user['password'])) {
+            // Cegah session fixation.
             session_regenerate_id(true);
 
             $_SESSION['user_id']  = (int) $user['id'];
@@ -40,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
+        // Pesan umum biar username yang terdaftar nggak ketebak.
         $error = 'Username atau password salah.';
     }
 }
