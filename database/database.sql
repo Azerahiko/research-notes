@@ -46,7 +46,7 @@ INSERT INTO
     users (nama, username, password)
 VALUES
     (
-        'azerahiko',
+        'Haikal Faturrahaman Faizera',
         'admin',
         '$2y$12$9azd8CUv7LEIZziVhm4vsOq8EOzvK3/nEE7W5c6UHvaq4qOriC3qG'
     );
