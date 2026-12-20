@@ -45,7 +45,7 @@ require_once __DIR__ . '/../includes/header.php';
 
 <div class="page-header">
     <form method="GET" class="filter-bar">
-        <input type="text" name="q" value="<?= esc($keyword) ?> " placeholder="Cari judul atau fitur" />
+        <input type="text" name="q" value="<?= esc($keyword) ?>" placeholder="Cari judul atau fitur" />
         <button type="submit" class="btn btn-secondary">Cari</button>
         <?php if ($keyword !== ''): ?>
             <a href="<?= esc(BASE_URL) ?>/notes/index.php" class="btn btn-secondary">Reset</a>

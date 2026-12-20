@@ -97,26 +97,37 @@ require_once __DIR__ . '/../includes/header.php';
 </section>
 
 <section class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-label">Total Temuan</div>
-        <div class="stat-value"><?= $summary['total'] ?></div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">UI/UX</div>
-        <div class="stat-value"><?= $summary['UI/UX'] ?></div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Sistem</div>
-        <div class="stat-value"><?= $summary['Sistem'] ?></div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Keamanan</div>
-        <div class="stat-value"><?= $summary['Keamanan'] ?></div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">Keparahan Tinggi</div>
-        <div class="stat-value"><?= $summary['Tinggi'] ?></div>
-    </div>
+    <?php if ($filter_kategori !== ''): ?>
+        <div class="stat-card">
+            <div class="stat-label">Total Temuan <?= esc($filter_kategori) ?></div>
+            <div class="stat-value"><?= $summary['total'] ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Keparahan Tinggi</div>
+            <div class="stat-value"><?= $summary['Tinggi'] ?></div>
+        </div>
+    <?php else: ?>
+        <div class="stat-card">
+            <div class="stat-label">Total Temuan</div>
+            <div class="stat-value"><?= $summary['total'] ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">UI/UX</div>
+            <div class="stat-value"><?= $summary['UI/UX'] ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Sistem</div>
+            <div class="stat-value"><?= $summary['Sistem'] ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Keamanan</div>
+            <div class="stat-value"><?= $summary['Keamanan'] ?></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Keparahan Tinggi</div>
+            <div class="stat-value"><?= $summary['Tinggi'] ?></div>
+        </div>
+    <?php endif; ?>
 </section>
 
 <section class="card">

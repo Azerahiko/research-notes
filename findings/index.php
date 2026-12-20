@@ -1,0 +1,171 @@
+<?php
+
+/**
+ * @var mysqli $conn
+ */
+
+require_once __DIR__ . '/../includes/auth.php';
+
+$page_title  = 'Temuan Bug';
+$active_menu = 'findings';
+$user_id     = (int) $_SESSION['user_id'];
+
+$flash_success = $_SESSION['flash_success'] ?? '';
+unset($_SESSION['flash_success']);
+
+$allowed_kategori  = ['UI/UX', 'Sistem', 'Keamanan'];
+$allowed_keparahan = ['Rendah', 'Sedang', 'Tinggi'];
+$allowed_status    = ['Baru', 'Dianalisis', 'Selesai'];
+
+$keyword   = trim($_GET['q'] ?? '');
+$kategori  = in_array($_GET['kategori'] ?? '', $allowed_kategori, true) ? $_GET['kategori'] : '';
+$keparahan = in_array($_GET['keparahan'] ?? '', $allowed_keparahan, true) ? $_GET['keparahan'] : '';
+$status    = in_array($_GET['status'] ?? '', $allowed_status, true) ? $_GET['status'] : '';
+
+// Bangun WHERE secara dinamis tetapi tetap 100% prepared statement
+$conditions = ['user_id = ?'];
+$types      = 'i';
+$params     = [$user_id];
+
+if ($keyword !== '') {
+    $like         = '%' . $keyword . '%';
+    $conditions[] = '(nama_fitur LIKE ? OR lokasi_halaman LIKE ? OR masalah LIKE ?)';
+    $types       .= 'sss';
+    $params[]     = $like;
+    $params[]     = $like;
+    $params[]     = $like;
+}
+if ($kategori !== '') {
+    $conditions[] = 'kategori = ?';
+    $types       .= 's';
+    $params[]     = $kategori;
+}
+if ($keparahan !== '') {
+    $conditions[] = 'keparahan = ?';
+    $types       .= 's';
+    $params[]     = $keparahan;
+}
+if ($status !== '') {
+    $conditions[] = 'status = ?';
+    $types       .= 's';
+    $params[]     = $status;
+}
+
+$sql = "
+    SELECT id, nama_fitur, lokasi_halaman, kategori, keparahan, status, bukti_gambar, dibuat_pada
+    FROM findings
+    WHERE " . implode(' AND ', $conditions) . "
+    ORDER BY FIELD(keparahan, 'Tinggi', 'Sedang', 'Rendah'), dibuat_pada DESC
+";
+$stmt = mysqli_prepare($conn, $sql);
+mysqli_stmt_bind_param($stmt, $types, ...$params);
+mysqli_stmt_execute($stmt);
+$findings = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
+mysqli_stmt_close($stmt);
+
+$badge_kat = ['UI/UX' => 'badge-ui', 'Sistem' => 'badge-sistem', 'Keamanan' => 'badge-keamanan'];
+$badge_kep = ['Rendah' => 'badge-rendah', 'Sedang' => 'badge-sedang', 'Tinggi' => 'badge-tinggi'];
+$badge_sts = ['Baru' => 'badge-baru', 'Dianalisis' => 'badge-dianalisis', 'Selesai' => 'badge-selesai'];
+
+require_once __DIR__ . '/../includes/header.php';
+?>
+
+<div class="page-header">
+    <form method="GET" class="filter-bar">
+        <input type="text" name="q" value="<?= esc($keyword) ?>" placeholder="Cari fitur, lokasi, masalah...">
+
+        <select name="kategori">
+            <option value="">Semua Kategori</option>
+            <?php foreach ($allowed_kategori as $kat): ?>
+                <option value="<?= esc($kat) ?>" <?= $kategori === $kat ? 'selected' : '' ?>><?= esc($kat) ?></option>
+            <?php endforeach; ?>
+        </select>
+
+        <select name="keparahan">
+            <option value="">Semua Keparahan</option>
+            <?php foreach ($allowed_keparahan as $kep): ?>
+                <option value="<?= esc($kep) ?>" <?= $keparahan === $kep ? 'selected' : '' ?>><?= esc($kep) ?></option>
+            <?php endforeach; ?>
+        </select>
+
+        <select name="status">
+            <option value="">Semua Status</option>
+            <?php foreach ($allowed_status as $sts): ?>
+                <option value="<?= esc($sts) ?>" <?= $status === $sts ? 'selected' : '' ?>><?= esc($sts) ?></option>
+            <?php endforeach; ?>
+        </select>
+
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        <?php if ($keyword !== '' || $kategori !== '' || $keparahan !== '' || $status !== ''): ?>
+            <a href="<?= esc(BASE_URL) ?>/findings/index.php" class="btn btn-secondary">Reset</a>
+        <?php endif; ?>
+    </form>
+
+    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary">+ Tambah Temuan</a>
+</div>
+
+<?php if ($flash_success !== ''): ?>
+    <div class="alert-success"><?= esc($flash_success) ?></div>
+<?php endif; ?>
+
+<section class="card">
+    <?php if (empty($findings)): ?>
+        <p>Belum ada temuan bug yang sesuai filter.</p>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fitur &amp; Lokasi</th>
+                        <th>Kategori</th>
+                        <th>Keparahan</th>
+                        <th>Status</th>
+                        <th>Bukti</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($findings as $item): ?>
+                        <tr>
+                            <td>
+                                <strong><?= esc($item['nama_fitur']) ?></strong><br>
+                                <small><?= esc($item['lokasi_halaman']) ?></small>
+                            </td>
+                            <td>
+                                <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-baru') ?>">
+                                    <?= esc($item['kategori']) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-baru') ?>">
+                                    <?= esc($item['keparahan']) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge <?= esc($badge_sts[$item['status']] ?? 'badge-baru') ?>">
+                                    <?= esc($item['status']) ?>
+                                </span>
+                            </td>
+                            <td><?= !empty($item['bukti_gambar']) ? 'Ada' : '-' ?></td>
+                            <td class="actions">
+                                <a href="<?= esc(BASE_URL . '/findings/detail.php?id=' . (int) $item['id']) ?>"
+                                    class="btn btn-secondary btn-sm">Lihat</a>
+                                <a href="<?= esc(BASE_URL . '/findings/edit.php?id=' . (int) $item['id']) ?>"
+                                    class="btn btn-primary btn-sm">Edit</a>
+                                <form method="POST"
+                                    action="<?= esc(BASE_URL . '/findings/delete.php') ?>"
+                                    onsubmit="return confirm('Hapus temuan ini beserta screenshot buktinya?');">
+                                    <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
+                                    <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<?php require_once __DIR__ . '/../includes/footer.php'; ?>

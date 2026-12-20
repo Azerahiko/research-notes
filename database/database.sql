@@ -26,7 +26,7 @@ CREATE TABLE notes (
 CREATE TABLE findings (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
-    note_id INT NOT NULL,
+    note_id INT NULL,
     nama_fitur VARCHAR(100) NOT NULL,
     lokasi_halaman VARCHAR(150) NOT NULL,
     kategori ENUM ('UI/UX', 'Sistem', 'Keamanan') NOT NULL,
