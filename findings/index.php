@@ -127,7 +127,7 @@ require_once __DIR__ . '/../includes/header.php';
         <p>Belum ada temuan bug yang sesuai filter.</p>
     <?php else: ?>
         <div class="table-wrap">
-            <table>
+            <table class="table-stack">
                 <thead>
                     <tr>
                         <th>Fitur &amp; Lokasi</th>
@@ -141,27 +141,27 @@ require_once __DIR__ . '/../includes/header.php';
                 <tbody>
                     <?php foreach ($findings as $item): ?>
                         <tr>
-                            <td>
+                            <td data-label="Fitur">
                                 <strong><?= esc($item['nama_fitur']) ?></strong><br>
                                 <small><?= esc($item['lokasi_halaman']) ?></small>
                             </td>
-                            <td>
+                            <td data-label="Kategori">
                                 <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-default') ?>">
                                     <?= esc($item['kategori']) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Keparahan">
                                 <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-default') ?>">
                                     <?= esc($item['keparahan']) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Status">
                                 <span class="badge <?= esc($badge_sts[$item['status']] ?? 'badge-default') ?>">
                                     <?= esc($item['status']) ?>
                                 </span>
                             </td>
-                            <td><?= !empty($item['bukti_gambar']) ? 'Ada' : '-' ?></td>
-                            <td class="actions">
+                            <td data-label="Bukti"><?= !empty($item['bukti_gambar']) ? 'Ada' : '-' ?></td>
+                            <td data-label="Aksi" class="actions">
                                 <a href="<?= esc(BASE_URL . '/findings/detail.php?id=' . (int) $item['id']) ?>"
                                     class="btn btn-secondary btn-sm">Lihat</a>
                                 <a href="<?= esc(BASE_URL . '/findings/edit.php?id=' . (int) $item['id']) ?>"

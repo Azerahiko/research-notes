@@ -135,7 +135,7 @@ require_once __DIR__ . '/../includes/header.php';
         <p class="empty-inline">Belum ada temuan. <a href="<?= esc(BASE_URL) ?>/findings/create.php">Catat temuan pertama</a>.</p>
     <?php else: ?>
         <div class="table-wrap">
-            <table>
+            <table class="table-stack">
                 <thead>
                     <tr>
                         <th>Fitur</th>
@@ -149,24 +149,24 @@ require_once __DIR__ . '/../includes/header.php';
                 <tbody>
                     <?php foreach ($recent_findings as $item): ?>
                         <tr>
-                            <td><strong><?= esc($item['nama_fitur']) ?></strong></td>
-                            <td>
+                            <td data-label="Fitur"><strong><?= esc($item['nama_fitur']) ?></strong></td>
+                            <td data-label="Kategori">
                                 <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-default') ?>">
                                     <?= esc($item['kategori']) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Keparahan">
                                 <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-default') ?>">
                                     <?= esc($item['keparahan']) ?>
                                 </span>
                             </td>
-                            <td>
+                            <td data-label="Status">
                                 <span class="badge <?= esc($badge_sts[$item['status']] ?? 'badge-default') ?>">
                                     <?= esc($item['status']) ?>
                                 </span>
                             </td>
-                            <td><?= esc(date('d M Y', strtotime($item['dibuat_pada']))) ?></td>
-                            <td>
+                            <td data-label="Tanggal"><?= esc(date('d M Y', strtotime($item['dibuat_pada']))) ?></td>
+                            <td data-label="Aksi">
                                 <a href="<?= esc(BASE_URL . '/findings/detail.php?id=' . (int) $item['id']) ?>"
                                     class="btn btn-secondary btn-sm">Detail</a>
                             </td>

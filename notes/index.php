@@ -76,7 +76,7 @@ require_once __DIR__ . '/../includes/header.php';
         <p>Belum ada catatan observasi.</p>
     <?php else: ?>
         <div class="table-wrap">
-            <table>
+            <table class="table-stack">
                 <thead>
                     <tr>
                         <th>Judul Catatan</th>
@@ -88,10 +88,10 @@ require_once __DIR__ . '/../includes/header.php';
                 <tbody>
                     <?php foreach ($notes as $note): ?>
                         <tr>
-                            <td><?= esc($note['judul']) ?></td>
-                            <td><?= esc($note['nama_fitur']) ?></td>
-                            <td><?= esc(date('d M Y, H:i', strtotime($note['diperbarui_pada']))) ?></td>
-                            <td class="actions">
+                            <td data-label="Judul"><?= esc($note['judul']) ?></td>
+                            <td data-label="Fitur"><?= esc($note['nama_fitur']) ?></td>
+                            <td data-label="Diperbarui"><?= esc(date('d M Y, H:i', strtotime($note['diperbarui_pada']))) ?></td>
+                            <td data-label="Aksi" class="actions">
                                 <a href="<?= esc(BASE_URL . '/notes/detail.php?id=' . (int) $note['id']) ?>"
                                     class="btn btn-secondary btn-sm">Lihat</a>
                                 <a href="<?= esc(BASE_URL . '/notes/edit.php?id=' . (int) $note['id']) ?>"
