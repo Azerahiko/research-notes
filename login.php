@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $user = null;
 
         try {
-            $sql  = 'SELECT id, nama, username, password FROM users WHERE username = ? LIMIT 1';
+            $sql  = 'SELECT id, nama, username, password, foto_profil FROM users WHERE username = ? LIMIT 1';
             $stmt = mysqli_prepare($conn, $sql);
             mysqli_stmt_bind_param($stmt, 's', $username);
             mysqli_stmt_execute($stmt);
@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_id']  = (int) $user['id'];
                 $_SESSION['nama']     = $user['nama'];
                 $_SESSION['username'] = $user['username'];
+                $_SESSION['foto_profil'] = $user['foto_profil'];
 
                 unset($_SESSION['csrf_token']);
 

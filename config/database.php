@@ -8,6 +8,7 @@ define('TARGET_URL', 'https://lifefit.page.gd/');
 // Folder upload (harus diakhiri '/'). Lebih aman di luar document root,
 // mis. '/var/www/research-notes-uploads/'. Gambar tetap tampil lewat findings/image.php.
 define('UPLOAD_DIR', __DIR__ . '/../assets/uploads/');
+define('AVATAR_DIR', UPLOAD_DIR . 'avatars/'); // foto profil, disajikan lewat settings/avatar.php
 
 // Isi true hanya jika aplikasi berjalan di belakang reverse proxy tepercaya
 // yang mengirim header X-Forwarded-Proto.
@@ -24,6 +25,7 @@ define('INPUT_LIMIT', [
     'solusi'         => 5000,
     'keyword'        => 100,
     'username'       => 50,
+    'nama'           => 100,
     'password'       => 255,
 ]);
 
@@ -195,7 +197,7 @@ function render_pagination(int $page, int $total_pages, array $query = []): stri
 
 // Decode lalu simpan ulang gambar: membuang metadata (EXIF) dan data tersembunyi.
 // Mengembalikan true jika berhasil, false jika gagal, null jika GD tidak tersedia.
-function reencode_image(string $src, string $mime, string $dest): ?bool
+function reencode_image(string $src, string $mime, string $dest, int $square = 0): ?bool
 {
     if (!function_exists('imagecreatefromstring')) {
         return null;
@@ -207,6 +209,20 @@ function reencode_image(string $src, string $mime, string $dest): ?bool
 
     if ($image === false) {
         return false;
+    }
+
+    // Foto profil: potong persegi dari tengah lalu perkecil ke $square piksel
+    if ($square > 0) {
+        $w     = imagesx($image);
+        $h     = imagesy($image);
+        $side  = min($w, $h);
+        $thumb = imagecreatetruecolor($square, $square);
+        imagealphablending($thumb, false);
+        imagesavealpha($thumb, true);
+        imagefill($thumb, 0, 0, imagecolorallocatealpha($thumb, 0, 0, 0, 127));
+        imagecopyresampled($thumb, $image, 0, 0, intdiv($w - $side, 2), intdiv($h - $side, 2), $square, $square, $side, $side);
+        $image = $thumb;
+        unset($thumb);
     }
 
     switch ($mime) {
@@ -234,8 +250,9 @@ function reencode_image(string $src, string $mime, string $dest): ?bool
     return $ok;
 }
 
-// Helper: validasi & simpan screenshot secara aman
-function upload_screenshot(array $file): array
+// Helper: validasi & simpan gambar unggahan secara aman.
+// $square > 0 memotong gambar jadi persegi dan memperkecilnya (dipakai untuk foto profil).
+function upload_screenshot(array $file, string $dir = UPLOAD_DIR, int $square = 0): array
 {
     $error_code = $file['error'] ?? UPLOAD_ERR_NO_FILE;
 
@@ -302,19 +319,19 @@ function upload_screenshot(array $file): array
     }
 
     // Pastikan folder upload tersedia dan bisa ditulis
-    if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0755, true)) {
+    if (!is_dir($dir) && !mkdir($dir, 0755, true)) {
         return ['filename' => null, 'error' => 'Folder upload tidak dapat dibuat.'];
     }
-    if (!is_writable(UPLOAD_DIR)) {
+    if (!is_writable($dir)) {
         return ['filename' => null, 'error' => 'Folder upload tidak memiliki izin tulis.'];
     }
 
     // 4. Buat nama acak tanpa menyisakan nama file asli dari user
     $new_filename = bin2hex(random_bytes(16)) . '.' . $save_ext[$mime];
-    $destination  = UPLOAD_DIR . $new_filename;
+    $destination  = $dir . $new_filename;
 
     // 5. Simpan ulang lewat GD. Jika GD tidak aktif, file dipindahkan apa adanya.
-    $saved = reencode_image($tmp_path, $mime, $destination);
+    $saved = reencode_image($tmp_path, $mime, $destination, $square);
     if ($saved === null) {
         error_log('Upload: GD tidak tersedia, gambar disimpan tanpa re-encode.');
         $saved = move_uploaded_file($tmp_path, $destination);
@@ -335,7 +352,7 @@ function upload_screenshot(array $file): array
 }
 
 // Helper: hapus file screenshot lama secara aman
-function delete_screenshot(?string $filename): void
+function delete_screenshot(?string $filename, string $dir = UPLOAD_DIR): void
 {
     if (empty($filename)) {
         return;
@@ -347,7 +364,7 @@ function delete_screenshot(?string $filename): void
         return;
     }
 
-    $full_path = UPLOAD_DIR . $filename;
+    $full_path = $dir . $filename;
 
     if (is_file($full_path) && !unlink($full_path)) {
         error_log('delete_screenshot: gagal menghapus ' . $full_path);
