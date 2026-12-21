@@ -18,7 +18,7 @@ $id      = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 $finding = null;
 
 if ($id && $id > 0) {
-    $stmt = mysqli_prepare($conn, 'SELECT * FROM findings WHERE id = ? AND user_id = ? LIMIT 1');
+    $stmt = mysqli_prepare($conn, 'SELECT ' . FINDING_COLUMNS . ' FROM findings WHERE id = ? AND user_id = ? LIMIT 1');
     mysqli_stmt_bind_param($stmt, 'ii', $id, $user_id);
     mysqli_stmt_execute($stmt);
     $finding = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
@@ -40,7 +40,7 @@ $error = '';
 
 if ($finding && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-        $error = 'Ukuran total unggahan melebihi batas server (maks. 2 MB).';
+        $error = 'Ukuran total unggahan melebihi batas server (post_max_size: ' . ini_get('post_max_size') . ').';
     } else {
         $old_gambar     = $finding['bukti_gambar'];
         $note_id_raw    = trim($_POST['note_id'] ?? '');
@@ -69,8 +69,17 @@ if ($finding && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Token form tidak valid, muat ulang halaman.';
         } elseif ($nama_fitur === '' || $lokasi_halaman === '' || $masalah === '') {
             $error = 'Nama fitur, lokasi halaman, dan deskripsi masalah wajib diisi.';
-        } elseif (strlen($nama_fitur) > 100 || strlen($lokasi_halaman) > 150) {
+        } elseif (
+            text_len($nama_fitur) > INPUT_LIMIT['nama_fitur']
+            || text_len($lokasi_halaman) > INPUT_LIMIT['lokasi_halaman']
+        ) {
             $error = 'Nama fitur maksimal 100 karakter dan lokasi halaman maksimal 150 karakter.';
+        } elseif (
+            text_len($masalah) > INPUT_LIMIT['masalah']
+            || text_len($dampak) > INPUT_LIMIT['dampak']
+            || text_len($solusi) > INPUT_LIMIT['solusi']
+        ) {
+            $error = 'Deskripsi masalah, dampak, dan solusi masing-masing maksimal 5000 karakter.';
         } elseif (
             !in_array($kategori, $allowed_kategori, true)
             || !in_array($keparahan, $allowed_keparahan, true)
@@ -234,16 +243,15 @@ require_once __DIR__ . '/../includes/header.php';
                 $safe_file = basename($finding['bukti_gambar']);
                 if (is_file(UPLOAD_DIR . $safe_file)):
             ?>
-                <p><strong>Screenshot Saat Ini:</strong></p>
-                <img
-                    src="<?= esc(BASE_URL . '/assets/uploads/' . rawurlencode($safe_file)) ?>"
-                    alt="Screenshot saat ini"
-                    class="evidence-img"
-                >
-                <label style="font-weight: normal; display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 14px;">
-                    <input type="checkbox" name="hapus_gambar" value="1">
-                    Hapus screenshot ini
-                </label>
+                    <p><strong>Screenshot Saat Ini:</strong></p>
+                    <img
+                        src="<?= esc(BASE_URL . '/findings/image.php?id=' . (int) $finding['id']) ?>"
+                        alt="Screenshot saat ini"
+                        class="evidence-img">
+                    <label style="font-weight: normal; display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 14px;">
+                        <input type="checkbox" name="hapus_gambar" value="1">
+                        Hapus screenshot ini
+                    </label>
             <?php
                 endif;
             }

@@ -18,7 +18,7 @@ if (!in_array($filter_kategori, $allowed_kategori, true)) {
 
 if ($filter_kategori !== '') {
     $sql = "
-        SELECT * FROM findings
+        SELECT " . FINDING_COLUMNS . " FROM findings
         WHERE user_id = ? AND kategori = ?
         ORDER BY FIELD(keparahan, 'Tinggi', 'Sedang', 'Rendah'), dibuat_pada DESC
     ";
@@ -26,7 +26,7 @@ if ($filter_kategori !== '') {
     mysqli_stmt_bind_param($stmt, 'is', $user_id, $filter_kategori);
 } else {
     $sql = "
-        SELECT * FROM findings
+        SELECT " . FINDING_COLUMNS . " FROM findings
         WHERE user_id = ?
         ORDER BY FIELD(kategori, 'UI/UX', 'Sistem', 'Keamanan'), 
                  FIELD(keparahan, 'Tinggi', 'Sedang', 'Rendah'), 
@@ -87,7 +87,7 @@ require_once __DIR__ . '/../includes/header.php';
     </button>
 </div>
 
-<section class="card">
+<section class="card report-head">
     <h2>Laporan Analisis Aplikasi: <?= esc(TARGET_APP) ?></h2>
     <p>URL Target: <?= esc(TARGET_URL) ?></p>
     <p>Penyusun: <?= esc($_SESSION['nama'] ?? 'User') ?> | Tanggal Cetak: <?= esc(date('d M Y, H:i')) ?> WIB</p>
@@ -130,7 +130,7 @@ require_once __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </section>
 
-<section class="card">
+<section class="card report-summary">
     <h3>Daftar Ringkas Temuan</h3>
     <?php if (empty($findings)): ?>
         <p>Tidak ada temuan untuk kategori ini.</p>
@@ -165,14 +165,14 @@ require_once __DIR__ . '/../includes/header.php';
 </section>
 
 <?php foreach ($findings as $i => $item): ?>
-    <article class="card">
+    <article class="card finding">
         <div class="page-header">
             <h3>#<?= $i + 1 ?> — <?= esc($item['nama_fitur']) ?></h3>
             <div>
-                <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-baru') ?>">
+                <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-default') ?>">
                     <?= esc($item['kategori']) ?>
                 </span>
-                <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-baru') ?>">
+                <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-default') ?>">
                     <?= esc($item['keparahan']) ?>
                 </span>
             </div>
@@ -190,13 +190,13 @@ require_once __DIR__ . '/../includes/header.php';
         <?php
         if (!empty($item['bukti_gambar'])) {
             $safe_file = basename($item['bukti_gambar']);
-            $full_path = __DIR__ . '/../assets/uploads/' . $safe_file;
+            $full_path = UPLOAD_DIR . $safe_file;
             if (is_file($full_path)):
         ?>
                 <br>
                 <p><strong>Bukti Tangkapan Layar:</strong></p>
                 <img
-                    src="<?= esc(BASE_URL . '/assets/uploads/' . rawurlencode($safe_file)) ?>"
+                    src="<?= esc(BASE_URL . '/findings/image.php?id=' . (int) $item['id']) ?>"
                     alt="Bukti temuan <?= esc($item['nama_fitur']) ?>"
                     class="evidence-img">
         <?php

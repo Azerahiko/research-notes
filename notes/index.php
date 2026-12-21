@@ -13,29 +13,42 @@ $user_id = (int) $_SESSION['user_id'];
 $flash_success = $_SESSION['flash_success'] ?? '';
 unset($_SESSION['flash_success']);
 
-$keyword = trim($_GET['q'] ?? '');
+$keyword = clean_keyword($_GET['q'] ?? '');
+$page    = current_page();
+
+$where  = 'user_id = ?';
+$types  = 'i';
+$params = [$user_id];
 
 if ($keyword !== '') {
-    $like = '%' . $keyword . '%';
-    $sql = '
-        SELECT id, judul, nama_fitur, diperbarui_pada
-        FROM notes
-        WHERE user_id = ? AND (judul LIKE ? OR nama_fitur LIKE ? OR isi_catatan LIKE ?)
-        ORDER BY diperbarui_pada DESC 
-    ';
-    $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, 'isss', $user_id, $like, $like, $like);
-} else {
-    $sql = '
-        SELECT id, judul, nama_fitur, diperbarui_pada
-        FROM notes
-        WHERE user_id = ?
-        ORDER BY diperbarui_pada DESC 
-    ';
-    $stmt = mysqli_prepare($conn, $sql);
-    mysqli_stmt_bind_param($stmt, 'i', $user_id);
+    $like    = '%' . like_escape($keyword) . '%';
+    $where  .= ' AND (judul LIKE ? OR nama_fitur LIKE ? OR isi_catatan LIKE ?)';
+    $types  .= 'sss';
+    array_push($params, $like, $like, $like);
 }
 
+// Total data untuk pagination
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM notes WHERE $where");
+mysqli_stmt_bind_param($stmt, $types, ...$params);
+mysqli_stmt_execute($stmt);
+$total_rows = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['total'];
+mysqli_stmt_close($stmt);
+
+$total_pages = max(1, (int) ceil($total_rows / PER_PAGE));
+$page        = min($page, $total_pages);
+$offset      = ($page - 1) * PER_PAGE;
+
+// Data untuk halaman ini
+$sql = "
+    SELECT id, judul, nama_fitur, diperbarui_pada
+    FROM notes
+    WHERE $where
+    ORDER BY diperbarui_pada DESC
+    LIMIT ? OFFSET ?
+";
+$page_params = [...$params, PER_PAGE, $offset];
+$stmt = mysqli_prepare($conn, $sql);
+mysqli_stmt_bind_param($stmt, $types . 'ii', ...$page_params);
 mysqli_stmt_execute($stmt);
 $notes = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
@@ -96,6 +109,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </tbody>
             </table>
         </div>
+        <?= render_pagination($page, $total_pages, ['q' => $keyword]) ?>
     <?php endif; ?>
 </section>
 

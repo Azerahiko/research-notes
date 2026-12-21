@@ -17,7 +17,7 @@ $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 $note = null;
 
 if ($id && $id > 0) {
-    $stmt = mysqli_prepare($conn, 'SELECT * FROM notes WHERE id = ? AND user_id = ? LIMIT 1');
+        $stmt = mysqli_prepare($conn, 'SELECT ' . NOTE_COLUMNS . ' FROM notes WHERE id = ? AND user_id = ? LIMIT 1');
     mysqli_stmt_bind_param($stmt, 'ii', $id, $user_id);
     mysqli_stmt_execute($stmt);
     $note = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));

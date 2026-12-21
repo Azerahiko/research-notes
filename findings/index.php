@@ -17,10 +17,11 @@ $allowed_kategori  = ['UI/UX', 'Sistem', 'Keamanan'];
 $allowed_keparahan = ['Rendah', 'Sedang', 'Tinggi'];
 $allowed_status    = ['Baru', 'Dianalisis', 'Selesai'];
 
-$keyword   = trim($_GET['q'] ?? '');
+$keyword   = clean_keyword($_GET['q'] ?? '');
 $kategori  = in_array($_GET['kategori'] ?? '', $allowed_kategori, true) ? $_GET['kategori'] : '';
 $keparahan = in_array($_GET['keparahan'] ?? '', $allowed_keparahan, true) ? $_GET['keparahan'] : '';
 $status    = in_array($_GET['status'] ?? '', $allowed_status, true) ? $_GET['status'] : '';
+$page      = current_page();
 
 // Bangun WHERE secara dinamis tetapi tetap 100% prepared statement
 $conditions = ['user_id = ?'];
@@ -28,12 +29,10 @@ $types      = 'i';
 $params     = [$user_id];
 
 if ($keyword !== '') {
-    $like         = '%' . $keyword . '%';
+    $like         = '%' . like_escape($keyword) . '%';
     $conditions[] = '(nama_fitur LIKE ? OR lokasi_halaman LIKE ? OR masalah LIKE ?)';
     $types       .= 'sss';
-    $params[]     = $like;
-    $params[]     = $like;
-    $params[]     = $like;
+    array_push($params, $like, $like, $like);
 }
 if ($kategori !== '') {
     $conditions[] = 'kategori = ?';
@@ -50,15 +49,30 @@ if ($status !== '') {
     $types       .= 's';
     $params[]     = $status;
 }
+$where = implode(' AND ', $conditions);
 
+// Total data untuk pagination
+$stmt = mysqli_prepare($conn, "SELECT COUNT(*) AS total FROM findings WHERE $where");
+mysqli_stmt_bind_param($stmt, $types, ...$params);
+mysqli_stmt_execute($stmt);
+$total_rows = (int) mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['total'];
+mysqli_stmt_close($stmt);
+
+$total_pages = max(1, (int) ceil($total_rows / PER_PAGE));
+$page        = min($page, $total_pages);
+$offset      = ($page - 1) * PER_PAGE;
+
+// Data untuk halaman ini
 $sql = "
     SELECT id, nama_fitur, lokasi_halaman, kategori, keparahan, status, bukti_gambar, dibuat_pada
     FROM findings
-    WHERE " . implode(' AND ', $conditions) . "
+    WHERE $where
     ORDER BY FIELD(keparahan, 'Tinggi', 'Sedang', 'Rendah'), dibuat_pada DESC
+    LIMIT ? OFFSET ?
 ";
+$page_params = [...$params, PER_PAGE, $offset];
 $stmt = mysqli_prepare($conn, $sql);
-mysqli_stmt_bind_param($stmt, $types, ...$params);
+mysqli_stmt_bind_param($stmt, $types . 'ii', ...$page_params);
 mysqli_stmt_execute($stmt);
 $findings = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
@@ -132,17 +146,17 @@ require_once __DIR__ . '/../includes/header.php';
                                 <small><?= esc($item['lokasi_halaman']) ?></small>
                             </td>
                             <td>
-                                <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-baru') ?>">
+                                <span class="badge <?= esc($badge_kat[$item['kategori']] ?? 'badge-default') ?>">
                                     <?= esc($item['kategori']) ?>
                                 </span>
                             </td>
                             <td>
-                                <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-baru') ?>">
+                                <span class="badge <?= esc($badge_kep[$item['keparahan']] ?? 'badge-default') ?>">
                                     <?= esc($item['keparahan']) ?>
                                 </span>
                             </td>
                             <td>
-                                <span class="badge <?= esc($badge_sts[$item['status']] ?? 'badge-baru') ?>">
+                                <span class="badge <?= esc($badge_sts[$item['status']] ?? 'badge-default') ?>">
                                     <?= esc($item['status']) ?>
                                 </span>
                             </td>
@@ -165,6 +179,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </tbody>
             </table>
         </div>
+        <?= render_pagination($page, $total_pages, ['q' => $keyword, 'kategori' => $kategori, 'keparahan' => $keparahan, 'status' => $status]) ?>
     <?php endif; ?>
 </section>
 

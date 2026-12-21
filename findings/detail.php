@@ -18,7 +18,8 @@ $finding = null;
 
 if ($id && $id > 0) {
     $sql = '
-        SELECT f.*, n.judul AS note_judul
+        SELECT f.id, f.note_id, f.nama_fitur, f.lokasi_halaman, f.kategori, f.keparahan, f.masalah, f.dampak,
+               f.solusi, f.bukti_gambar, f.status, f.dibuat_pada, f.diperbarui_pada, n.judul AS note_judul
         FROM findings f
         LEFT JOIN notes n ON f.note_id = n.id AND n.user_id = ?
         WHERE f.id = ? AND f.user_id = ?
@@ -73,9 +74,9 @@ require_once __DIR__ . '/../includes/header.php';
         </div>
 
         <p>
-            <span class="badge <?= esc($badge_kat[$finding['kategori']] ?? 'badge-baru') ?>"><?= esc($finding['kategori']) ?></span>
-            <span class="badge <?= esc($badge_kep[$finding['keparahan']] ?? 'badge-baru') ?>"><?= esc($finding['keparahan']) ?></span>
-            <span class="badge <?= esc($badge_sts[$finding['status']] ?? 'badge-baru') ?>"><?= esc($finding['status']) ?></span>
+            <span class="badge <?= esc($badge_kat[$finding['kategori']] ?? 'badge-default') ?>"><?= esc($finding['kategori']) ?></span>
+            <span class="badge <?= esc($badge_kep[$finding['keparahan']] ?? 'badge-default') ?>"><?= esc($finding['keparahan']) ?></span>
+            <span class="badge <?= esc($badge_sts[$finding['status']] ?? 'badge-default') ?>"><?= esc($finding['status']) ?></span>
         </p>
 
         <br>
@@ -110,7 +111,7 @@ require_once __DIR__ . '/../includes/header.php';
                 <br>
                 <p><strong>Bukti Screenshot:</strong></p>
                 <img
-                    src="<?= esc(BASE_URL . '/assets/uploads/' . rawurlencode($safe_file)) ?>"
+                    src="<?= esc(BASE_URL . '/findings/image.php?id=' . (int) $finding['id']) ?>"
                     alt="Bukti temuan <?= esc($finding['nama_fitur']) ?>"
                     class="evidence-img">
         <?php

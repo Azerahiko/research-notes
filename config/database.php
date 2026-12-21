@@ -4,7 +4,40 @@
 define('BASE_URL', '/research-notes');
 define('TARGET_APP', 'LifeFit');
 define('TARGET_URL', 'https://lifefit.page.gd/');
+
+// Folder upload (harus diakhiri '/'). Lebih aman di luar document root,
+// mis. '/var/www/research-notes-uploads/'. Gambar tetap tampil lewat findings/image.php.
 define('UPLOAD_DIR', __DIR__ . '/../assets/uploads/');
+
+// Isi true hanya jika aplikasi berjalan di belakang reverse proxy tepercaya
+// yang mengirim header X-Forwarded-Proto.
+define('TRUST_PROXY', false);
+
+// Batas panjang input (jumlah karakter, bukan byte)
+define('INPUT_LIMIT', [
+    'judul'          => 255,
+    'nama_fitur'     => 100,
+    'lokasi_halaman' => 150,
+    'isi_catatan'    => 10000,
+    'masalah'        => 5000,
+    'dampak'         => 5000,
+    'solusi'         => 5000,
+    'keyword'        => 100,
+    'username'       => 50,
+    'password'       => 255,
+]);
+
+// Batas upload gambar
+define('UPLOAD_MAX_BYTES', 2 * 1024 * 1024); // 2 MB
+define('UPLOAD_MAX_SIDE', 4096);              // piksel per sisi
+define('UPLOAD_MAX_PIXELS', 12000000);        // total piksel (12 MP)
+
+// Jumlah data per halaman pada daftar catatan dan temuan
+define('PER_PAGE', 10);
+
+// Kolom yang dipilih (hindari SELECT *)
+define('NOTE_COLUMNS', 'id, judul, nama_fitur, isi_catatan, dibuat_pada, diperbarui_pada');
+define('FINDING_COLUMNS', 'id, note_id, nama_fitur, lokasi_halaman, kategori, keparahan, masalah, dampak, solusi, bukti_gambar, status, dibuat_pada, diperbarui_pada');
 
 $db_host = 'localhost';
 $db_user = 'root';
@@ -12,6 +45,16 @@ $db_pass = '0501';
 $db_name = 'db_research_notes';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+// Exception yang tidak tertangkap (mis. query gagal) ditangani di satu tempat:
+// detail dicatat ke log, pengguna hanya melihat pesan umum.
+set_exception_handler(function (Throwable $e): void {
+    error_log(sprintf('Uncaught %s: %s di %s:%d', get_class($e), $e->getMessage(), $e->getFile(), $e->getLine()));
+    if (!headers_sent()) {
+        http_response_code(500);
+    }
+    echo 'Terjadi kesalahan pada server. Silakan coba lagi.';
+});
 
 try {
     $conn = mysqli_connect($db_host, $db_user, $db_pass, $db_name);
@@ -22,13 +65,35 @@ try {
     exit('Terjadi gangguan koneksi ke database');
 }
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
+// Deteksi HTTPS, termasuk di belakang reverse proxy jika TRUST_PROXY = true.
+function is_https(): bool
+{
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    if ((int) ($_SERVER['SERVER_PORT'] ?? 0) === 443) {
+        return true;
+    }
+    if (TRUST_PROXY) {
+        $proto = explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0];
+        return strtolower(trim($proto)) === 'https';
+    }
+    return false;
+}
+
+// Atribut cookie session (dipakai saat membuat dan menghapus cookie).
+function session_cookie_options(): array
+{
+    return [
         'path'     => '/',
         'httponly' => true,
         'samesite' => 'Lax',
-        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-    ]);
+        'secure'   => is_https(),
+    ];
+}
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_set_cookie_params(session_cookie_options());
     session_start();
 }
 
@@ -55,7 +120,121 @@ function verify_csrf(?string $token): bool
         && hash_equals($_SESSION['csrf_token'], $token);
 }
 
-// Helper: validasi & simpan screenshot secara aman (maks. 2 MB)
+// Panjang teks dalam karakter UTF-8 (fallback jika mbstring tidak aktif).
+function text_len(string $text): int
+{
+    return function_exists('mb_strlen')
+        ? mb_strlen($text, 'UTF-8')
+        : (int) preg_match_all('/./us', $text);
+}
+
+// Ambil keyword pencarian dan potong sesuai batas panjang.
+function clean_keyword(?string $raw): string
+{
+    $keyword = trim($raw ?? '');
+    $max     = INPUT_LIMIT['keyword'];
+
+    if (text_len($keyword) <= $max) {
+        return $keyword;
+    }
+    return function_exists('mb_substr')
+        ? mb_substr($keyword, 0, $max, 'UTF-8')
+        : substr($keyword, 0, $max);
+}
+
+// Escape karakter khusus LIKE (% _ \) agar dicari sebagai teks biasa.
+function like_escape(string $text): string
+{
+    return addcslashes($text, '%_\\');
+}
+
+// Nomor halaman dari ?page= (minimal 1).
+function current_page(): int
+{
+    $page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
+    return ($page && $page > 0) ? $page : 1;
+}
+
+// Navigasi halaman. $query = parameter GET lain yang harus dipertahankan (filter, pencarian).
+function render_pagination(int $page, int $total_pages, array $query = []): string
+{
+    if ($total_pages <= 1) {
+        return '';
+    }
+
+    unset($query['page']);
+    $query = array_filter($query, fn($v) => $v !== '' && $v !== null);
+    $link  = fn(int $p): string => esc('?' . http_build_query($query + ['page' => $p]));
+
+    $html = '<nav class="pagination no-print" aria-label="Navigasi halaman">';
+
+    $html .= $page > 1
+        ? '<a class="page-link" href="' . $link($page - 1) . '" aria-label="Halaman sebelumnya">&lsaquo;</a>'
+        : '<span class="page-link is-disabled">&lsaquo;</span>';
+
+    $prev = 0;
+    for ($i = 1; $i <= $total_pages; $i++) {
+        if ($i !== 1 && $i !== $total_pages && abs($i - $page) > 2) {
+            continue;
+        }
+        if ($i - $prev > 1) {
+            $html .= '<span class="page-gap">&hellip;</span>';
+        }
+        $html .= $i === $page
+            ? '<span class="page-link is-active" aria-current="page">' . $i . '</span>'
+            : '<a class="page-link" href="' . $link($i) . '">' . $i . '</a>';
+        $prev = $i;
+    }
+
+    $html .= $page < $total_pages
+        ? '<a class="page-link" href="' . $link($page + 1) . '" aria-label="Halaman berikutnya">&rsaquo;</a>'
+        : '<span class="page-link is-disabled">&rsaquo;</span>';
+
+    return $html . '</nav>';
+}
+
+// Decode lalu simpan ulang gambar: membuang metadata (EXIF) dan data tersembunyi.
+// Mengembalikan true jika berhasil, false jika gagal, null jika GD tidak tersedia.
+function reencode_image(string $src, string $mime, string $dest): ?bool
+{
+    if (!function_exists('imagecreatefromstring')) {
+        return null;
+    }
+
+    $data  = @file_get_contents($src);
+    $image = $data === false ? false : @imagecreatefromstring($data);
+    unset($data);
+
+    if ($image === false) {
+        return false;
+    }
+
+    switch ($mime) {
+        case 'image/jpeg':
+            $ok = imagejpeg($image, $dest, 85);
+            break;
+        case 'image/png':
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+            $ok = imagepng($image, $dest, 6);
+            break;
+        case 'image/webp':
+            if (!function_exists('imagewebp')) {
+                return null;
+            }
+            imagealphablending($image, false);
+            imagesavealpha($image, true);
+            $ok = imagewebp($image, $dest, 85);
+            break;
+        default:
+            $ok = false;
+    }
+
+    unset($image);
+    return $ok;
+}
+
+// Helper: validasi & simpan screenshot secara aman
 function upload_screenshot(array $file): array
 {
     $error_code = $file['error'] ?? UPLOAD_ERR_NO_FILE;
@@ -65,7 +244,7 @@ function upload_screenshot(array $file): array
     }
 
     if ($error_code === UPLOAD_ERR_INI_SIZE || $error_code === UPLOAD_ERR_FORM_SIZE) {
-        return ['filename' => null, 'error' => 'Ukuran gambar melebihi batas maksimal server.'];
+        return ['filename' => null, 'error' => 'Ukuran gambar melebihi batas server (upload_max_filesize: ' . ini_get('upload_max_filesize') . ').'];
     }
 
     if ($error_code !== UPLOAD_ERR_OK) {
@@ -77,9 +256,8 @@ function upload_screenshot(array $file): array
         return ['filename' => null, 'error' => 'File unggahan tidak valid.'];
     }
 
-    $max_size = 2 * 1024 * 1024; // 2 MB
-    if (($file['size'] ?? 0) <= 0 || $file['size'] > $max_size) {
-        return ['filename' => null, 'error' => 'Ukuran gambar wajib di bawah 2 MB.'];
+    if (($file['size'] ?? 0) <= 0 || $file['size'] > UPLOAD_MAX_BYTES) {
+        return ['filename' => null, 'error' => 'Ukuran gambar wajib di bawah ' . (UPLOAD_MAX_BYTES / 1024 / 1024) . ' MB.'];
     }
 
     // 1. Cek ekstensi asli dari nama file
@@ -95,18 +273,32 @@ function upload_screenshot(array $file): array
         'image/webp' => 'webp',
     ];
 
-    // 2. Cek MIME asli dari isi file (jangan percaya $_FILES['type'] dari browser)
-    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-    $mime  = $finfo ? finfo_file($finfo, $tmp_path) : '';
+    // 2. Cek MIME asli dari isi file 
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime  = (string) $finfo->file($tmp_path);
+    unset($finfo);
 
     if (!isset($allowed_ext[$mime]) || !in_array($ext, $allowed_ext[$mime], true)) {
         return ['filename' => null, 'error' => 'Format gambar harus JPG, PNG, atau WEBP asli.'];
     }
 
-    // 3. Pastikan file benar-benar gambar dengan dimensi valid
+    // 3. Pastikan file benar-benar gambar, tipenya sama dengan MIME, dan dimensinya wajar
     $image_info = @getimagesize($tmp_path);
-    if ($image_info === false || ($image_info[0] ?? 0) <= 0 || ($image_info[1] ?? 0) <= 0) {
+    if (
+        $image_info === false
+        || ($image_info[0] ?? 0) <= 0
+        || ($image_info[1] ?? 0) <= 0
+        || ($image_info['mime'] ?? '') !== $mime
+    ) {
         return ['filename' => null, 'error' => 'File yang diunggah bukan gambar yang valid.'];
+    }
+
+    if (
+        $image_info[0] > UPLOAD_MAX_SIDE
+        || $image_info[1] > UPLOAD_MAX_SIDE
+        || $image_info[0] * $image_info[1] > UPLOAD_MAX_PIXELS
+    ) {
+        return ['filename' => null, 'error' => 'Dimensi gambar terlalu besar (maks. ' . UPLOAD_MAX_SIDE . ' piksel per sisi dan 12 megapiksel).'];
     }
 
     // Pastikan folder upload tersedia dan bisa ditulis
@@ -121,11 +313,24 @@ function upload_screenshot(array $file): array
     $new_filename = bin2hex(random_bytes(16)) . '.' . $save_ext[$mime];
     $destination  = UPLOAD_DIR . $new_filename;
 
-    if (!move_uploaded_file($tmp_path, $destination)) {
-        return ['filename' => null, 'error' => 'Gagal menyimpan file gambar.'];
+    // 5. Simpan ulang lewat GD. Jika GD tidak aktif, file dipindahkan apa adanya.
+    $saved = reencode_image($tmp_path, $mime, $destination);
+    if ($saved === null) {
+        error_log('Upload: GD tidak tersedia, gambar disimpan tanpa re-encode.');
+        $saved = move_uploaded_file($tmp_path, $destination);
     }
 
-    @chmod($destination, 0644);
+    if (!$saved) {
+        if (is_file($destination) && !unlink($destination)) {
+            error_log('Upload: gagal menghapus file sisa ' . $destination);
+        }
+        return ['filename' => null, 'error' => 'Gagal memproses atau menyimpan file gambar.'];
+    }
+
+    if (!chmod($destination, 0644)) {
+        error_log('Upload: gagal mengubah izin file ' . $destination);
+    }
+
     return ['filename' => $new_filename, 'error' => null];
 }
 
@@ -136,10 +341,15 @@ function delete_screenshot(?string $filename): void
         return;
     }
 
-    $safe_name = basename($filename);
-    $full_path = UPLOAD_DIR . $safe_name;
+    // Hanya nama buatan sistem ini: 32 karakter hex + ekstensi gambar.
+    if (!preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $filename)) {
+        error_log('delete_screenshot: nama file tidak valid dilewati: ' . $filename);
+        return;
+    }
 
-    if (is_file($full_path)) {
-        @unlink($full_path);
+    $full_path = UPLOAD_DIR . $filename;
+
+    if (is_file($full_path) && !unlink($full_path)) {
+        error_log('delete_screenshot: gagal menghapus ' . $full_path);
     }
 }

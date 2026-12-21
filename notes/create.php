@@ -24,18 +24,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'Token form tidak valid, muat ulang halaman.';
     } elseif ($judul === '' || $nama_fitur === '' || $isi_catatan === '') {
         $error = 'Semua kolom wajib diisi.';
-    } elseif (strlen($judul) > 255 || strlen($nama_fitur) > 100) {
+    } elseif (
+        text_len($judul) > INPUT_LIMIT['judul']
+        || text_len($nama_fitur) > INPUT_LIMIT['nama_fitur']
+    ) {
         $error = 'Judul maksimal 255 karakter dan nama fitur maksimal 100 karakter.';
+    } elseif (text_len($isi_catatan) > INPUT_LIMIT['isi_catatan']) {
+        $error = 'Isi catatan maksimal 10.000 karakter.';
     } else {
-        $sql  = 'INSERT INTO notes (user_id, judul, nama_fitur, isi_catatan) VALUES (?, ?, ?, ?)';
-        $stmt = mysqli_prepare($conn, $sql);
-        mysqli_stmt_bind_param($stmt, 'isss', $user_id, $judul, $nama_fitur, $isi_catatan);
-        mysqli_stmt_execute($stmt);
-        mysqli_stmt_close($stmt);
+        try {
+            $sql  = 'INSERT INTO notes (user_id, judul, nama_fitur, isi_catatan) VALUES (?, ?, ?, ?)';
+            $stmt = mysqli_prepare($conn, $sql);
+            mysqli_stmt_bind_param($stmt, 'isss', $user_id, $judul, $nama_fitur, $isi_catatan);
+            mysqli_stmt_execute($stmt);
+            mysqli_stmt_close($stmt);
 
-        $_SESSION['flash_success'] = 'Catatan berhasil ditambahkan.';
-        header('Location: ' . BASE_URL . '/notes/index.php');
-        exit;
+            $_SESSION['flash_success'] = 'Catatan berhasil ditambahkan.';
+            header('Location: ' . BASE_URL . '/notes/index.php');
+            exit;
+        } catch (mysqli_sql_exception $e) {
+            error_log('Insert note gagal: ' . $e->getMessage());
+            $error = 'Gagal menyimpan catatan, silakan coba lagi.';
+        }
     }
 }
 

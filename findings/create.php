@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Antisipasi jika file melebihi post_max_size sehingga $_POST ikut dikosongkan PHP
     if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-        $error = 'Ukuran total unggahan melebihi batas server (maks. 2 MB).';
+        $error = 'Ukuran total unggahan melebihi batas server (post_max_size: ' . ini_get('post_max_size') . ').';
     } else {
         $note_id_raw    = trim($_POST['note_id'] ?? '');
         $nama_fitur     = trim($_POST['nama_fitur'] ?? '');
@@ -59,8 +59,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = 'Token form tidak valid, muat ulang halaman.';
         } elseif ($nama_fitur === '' || $lokasi_halaman === '' || $masalah === '') {
             $error = 'Nama fitur, lokasi halaman, dan deskripsi masalah wajib diisi.';
-        } elseif (strlen($nama_fitur) > 100 || strlen($lokasi_halaman) > 150) {
+        } elseif (
+            text_len($nama_fitur) > INPUT_LIMIT['nama_fitur']
+            || text_len($lokasi_halaman) > INPUT_LIMIT['lokasi_halaman']
+        ) {
             $error = 'Nama fitur maksimal 100 karakter dan lokasi halaman maksimal 150 karakter.';
+        } elseif (
+            text_len($masalah) > INPUT_LIMIT['masalah']
+            || text_len($dampak) > INPUT_LIMIT['dampak']
+            || text_len($solusi) > INPUT_LIMIT['solusi']
+        ) {
+            $error = 'Deskripsi masalah, dampak, dan solusi masing-masing maksimal 5000 karakter.';
         } elseif (
             !in_array($kategori, $allowed_kategori, true)
             || !in_array($keparahan, $allowed_keparahan, true)
@@ -169,8 +178,8 @@ require_once __DIR__ . '/../includes/header.php';
 
         <label for="lokasi_halaman">Lokasi Halaman / Menu *</label>
         <input type="text" id="lokasi_halaman" name="lokasi_halaman" maxlength="150"
-               placeholder="Contoh: /login.php atau Menu Profil"
-               value="<?= esc($lokasi_halaman) ?>" required>
+            placeholder="Contoh: /login.php atau Menu Profil"
+            value="<?= esc($lokasi_halaman) ?>" required>
 
         <label for="kategori">Kategori *</label>
         <select id="kategori" name="kategori" required>
