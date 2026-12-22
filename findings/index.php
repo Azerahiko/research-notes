@@ -84,8 +84,8 @@ $badge_sts = ['Baru' => 'badge-baru', 'Dianalisis' => 'badge-dianalisis', 'Seles
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="page-header">
-    <form method="GET" class="filter-bar">
+<div class="page-header findings-page-header">
+    <form method="GET" class="filter-bar findings-filter-bar">
         <input type="text" name="q" value="<?= esc($keyword) ?>" placeholder="Cari fitur, lokasi, masalah...">
 
         <select name="kategori">
@@ -115,7 +115,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </form>
 
-    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary">+ Tambah Temuan</a>
+    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary findings-add-btn">+ Tambah Temuan</a>
 </div>
 
 <?php if ($flash_success !== ''): ?>
@@ -127,7 +127,7 @@ require_once __DIR__ . '/../includes/header.php';
         <p>Belum ada temuan bug yang sesuai filter.</p>
     <?php else: ?>
         <div class="table-wrap">
-            <table class="table-stack">
+            <table class="table-stack findings-table">
                 <thead>
                     <tr>
                         <th>Fitur &amp; Lokasi</th>

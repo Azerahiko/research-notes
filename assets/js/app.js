@@ -122,7 +122,57 @@
     });
   }
 
-  // Notifikasi popup + riwayat lokal per akun.
+  if (!animate) return;
+  function has(sel) { return document.querySelector(sel) !== null; }
+
+  // Gelombang latar: tiga lapis, kecepatan dan arah berbeda
+  function startWaves() {
+    if (!has('.waves')) return;
+    gsap.from('.waves', { y: 40, opacity: 0, duration: 1, ease: 'power2.out' });
+    gsap.to('.wave-1', { xPercent: -50, duration: 40, ease: 'none', repeat: -1 });
+    gsap.fromTo('.wave-2', { xPercent: -50 }, { xPercent: 0, duration: 28, ease: 'none', repeat: -1 });
+    gsap.to('.wave-3', { xPercent: -50, duration: 20, ease: 'none', repeat: -1 });
+    gsap.to('.wave', { y: 10, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.8, from: 'end' } });
+  }
+
+  // Login
+  if (has('.login-shell')) {
+    gsap.from('.login-shell', { y: 24, opacity: 0, duration: 0.6, ease: 'power3.out' });
+    gsap.from('.login-aside h2, .login-aside p', { y: 16, opacity: 0, duration: 0.5, stagger: 0.1, delay: 0.25, ease: 'power2.out' });
+    startWaves();
+    return;
+  }
+
+  // Halaman error
+  if (has('.error-card')) {
+    gsap.from('.error-card', { y: 24, opacity: 0, duration: 0.6, ease: 'power3.out' });
+    gsap.from('.error-code', { scale: 0.85, opacity: 0, duration: 0.7, delay: 0.15, ease: 'back.out(1.7)' });
+    startWaves();
+    return;
+  }
+
+  // Satu urutan saat halaman dibuka
+  // page-header hanya memudar: transform di sana membuat tombol fixed (FAB) ikut bergeser
+  if (has('.content > .page-header')) gsap.from('.content > .page-header', { opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'all' });
+  if (has('.content > :not(.page-header)')) gsap.from('.content > :not(.page-header)', { y: 14, opacity: 0, duration: 0.45, stagger: 0.07, delay: 0.05, ease: 'power3.out', clearProps: 'all' });
+
+  // Angka naik
+  document.querySelectorAll('.stat-value').forEach(function (el) {
+    var end = parseInt(el.textContent, 10);
+    if (isNaN(end) || end === 0) return;
+    var o = { v: 0 };
+    gsap.to(o, { v: end, duration: 0.9, delay: 0.2, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(o.v); } });
+  });
+
+  startWaves();
+})();
+
+/* =========================================================
+   NOTIFICATION: toast dan drawer riwayat
+   ========================================================= */
+(function () {
+  "use strict";
+
   var notificationButton = document.getElementById('notificationButton');
   var notificationDialog = document.getElementById('notificationHistory');
   var notificationList = document.getElementById('notificationHistoryList');
@@ -346,7 +396,7 @@
         return;
       }
 
-      notificationHistory.forEach(function (record) {
+      notificationHistory.forEach(function (record, index) {
         var item = document.createElement('article');
         item.className = 'notification-history__item notification-history__item--' + record.type;
 
@@ -406,17 +456,55 @@
       saveNotificationHistory();
       notificationDialog.showModal();
       notificationButton.setAttribute('aria-expanded', 'true');
+
+      // Animasi diterapkan ke setiap baris, bukan ke container daftar.
+      window.requestAnimationFrame(function () {
+        var historyItems = notificationList.querySelectorAll(
+          '.notification-history__item, .notification-history__empty'
+        );
+        var reduceMotion = window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        historyItems.forEach(function (item, index) {
+          item.style.setProperty(
+            '--notification-item-delay',
+            String(Math.min(index, 8) * 75) + 'ms'
+          );
+
+          if (!reduceMotion) {
+            item.classList.add('is-entering');
+          }
+        });
+      });
     });
 
-    notificationDialog.querySelector('[data-notification-close]').addEventListener('click', function () {
-      notificationDialog.close();
-    });
+    var notificationCloseTimer = null;
+
+    function closeNotificationDrawer() {
+      if (!notificationDialog.open || notificationDialog.classList.contains('is-closing')) return;
+      notificationDialog.classList.add('is-closing');
+      notificationCloseTimer = window.setTimeout(function () {
+        notificationDialog.close();
+      }, 220);
+    }
+
+    notificationDialog.querySelector('[data-notification-close]').addEventListener('click', closeNotificationDrawer);
     notificationDialog.addEventListener('click', function (event) {
-      if (event.target === notificationDialog) notificationDialog.close();
+      if (event.target === notificationDialog) {
+        closeNotificationDrawer();
+        return;
+      }
       var deleteButton = event.target.closest('[data-notification-delete]');
       if (deleteButton) deleteNotification(deleteButton.getAttribute('data-notification-delete'));
     });
+    notificationDialog.addEventListener('cancel', function (event) {
+      event.preventDefault();
+      closeNotificationDrawer();
+    });
     notificationDialog.addEventListener('close', function () {
+      if (notificationCloseTimer) window.clearTimeout(notificationCloseTimer);
+      notificationCloseTimer = null;
+      notificationDialog.classList.remove('is-closing');
       notificationButton.setAttribute('aria-expanded', 'false');
       notificationButton.focus();
     });
@@ -438,48 +526,4 @@
 
     updateNotificationCount();
   }
-
-  if (!animate) return;
-  function has(sel) { return document.querySelector(sel) !== null; }
-
-  // Gelombang latar: tiga lapis, kecepatan dan arah berbeda
-  function startWaves() {
-    if (!has('.waves')) return;
-    gsap.from('.waves', { y: 40, opacity: 0, duration: 1, ease: 'power2.out' });
-    gsap.to('.wave-1', { xPercent: -50, duration: 40, ease: 'none', repeat: -1 });
-    gsap.fromTo('.wave-2', { xPercent: -50 }, { xPercent: 0, duration: 28, ease: 'none', repeat: -1 });
-    gsap.to('.wave-3', { xPercent: -50, duration: 20, ease: 'none', repeat: -1 });
-    gsap.to('.wave', { y: 10, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: -1, stagger: { each: 0.8, from: 'end' } });
-  }
-
-  // Login
-  if (has('.login-shell')) {
-    gsap.from('.login-shell', { y: 24, opacity: 0, duration: 0.6, ease: 'power3.out' });
-    gsap.from('.login-aside h2, .login-aside p', { y: 16, opacity: 0, duration: 0.5, stagger: 0.1, delay: 0.25, ease: 'power2.out' });
-    startWaves();
-    return;
-  }
-
-  // Halaman error
-  if (has('.error-card')) {
-    gsap.from('.error-card', { y: 24, opacity: 0, duration: 0.6, ease: 'power3.out' });
-    gsap.from('.error-code', { scale: 0.85, opacity: 0, duration: 0.7, delay: 0.15, ease: 'back.out(1.7)' });
-    startWaves();
-    return;
-  }
-
-  // Satu urutan saat halaman dibuka
-  // page-header hanya memudar: transform di sana membuat tombol fixed (FAB) ikut bergeser
-  if (has('.content > .page-header')) gsap.from('.content > .page-header', { opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'all' });
-  if (has('.content > :not(.page-header)')) gsap.from('.content > :not(.page-header)', { y: 14, opacity: 0, duration: 0.45, stagger: 0.07, delay: 0.05, ease: 'power3.out', clearProps: 'all' });
-
-  // Angka naik
-  document.querySelectorAll('.stat-value').forEach(function (el) {
-    var end = parseInt(el.textContent, 10);
-    if (isNaN(end) || end === 0) return;
-    var o = { v: 0 };
-    gsap.to(o, { v: end, duration: 0.9, delay: 0.2, ease: 'power2.out', onUpdate: function () { el.textContent = Math.round(o.v); } });
-  });
-
-  startWaves();
 })();

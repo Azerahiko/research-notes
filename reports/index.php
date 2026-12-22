@@ -39,6 +39,14 @@ mysqli_stmt_execute($stmt);
 $findings = mysqli_fetch_all(mysqli_stmt_get_result($stmt), MYSQLI_ASSOC);
 mysqli_stmt_close($stmt);
 
+// Pagination hanya membatasi tampilan layar. Semua temuan tetap tersedia untuk mode cetak/PDF.
+$total_rows  = count($findings);
+$total_pages = max(1, (int) ceil($total_rows / PER_PAGE));
+$page        = min(current_page(), $total_pages);
+$offset      = ($page - 1) * PER_PAGE;
+$page_start  = $total_rows > 0 ? $offset + 1 : 0;
+$page_end    = min($offset + PER_PAGE, $total_rows);
+
 $summary = [
     'total' => count($findings),
     'UI/UX' => 0,
@@ -149,7 +157,8 @@ require_once __DIR__ . '/../includes/header.php';
                 </thead>
                 <tbody>
                     <?php foreach ($findings as $i => $item): ?>
-                        <tr>
+                        <?php $item_page = intdiv($i, PER_PAGE) + 1; ?>
+                        <tr class="<?= $item_page !== $page ? 'report-page-hidden' : '' ?>">
                             <td><?= $i + 1 ?></td>
                             <td><?= esc($item['nama_fitur']) ?></td>
                             <td><?= esc($item['lokasi_halaman']) ?></td>
@@ -161,11 +170,20 @@ require_once __DIR__ . '/../includes/header.php';
                 </tbody>
             </table>
         </div>
+        <?php if ($total_pages > 1): ?>
+            <div class="report-pagination-wrap no-print">
+                <p class="report-pagination-info">
+                    Menampilkan <?= $page_start ?>–<?= $page_end ?> dari <?= $total_rows ?> temuan
+                </p>
+                <?= render_pagination($page, $total_pages, ['kategori' => $filter_kategori]) ?>
+            </div>
+        <?php endif; ?>
     <?php endif; ?>
 </section>
 
 <?php foreach ($findings as $i => $item): ?>
-    <article class="card finding">
+    <?php $item_page = intdiv($i, PER_PAGE) + 1; ?>
+    <article class="card finding <?= $item_page !== $page ? 'report-page-hidden' : '' ?>">
         <div class="page-header">
             <h3>#<?= $i + 1 ?> — <?= esc($item['nama_fitur']) ?></h3>
             <div>
@@ -205,5 +223,11 @@ require_once __DIR__ . '/../includes/header.php';
         ?>
     </article>
 <?php endforeach; ?>
+
+<?php if ($total_pages > 1): ?>
+    <div class="report-pagination-wrap report-pagination-bottom no-print">
+        <?= render_pagination($page, $total_pages, ['kategori' => $filter_kategori]) ?>
+    </div>
+<?php endif; ?>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>

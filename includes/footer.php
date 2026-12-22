@@ -18,32 +18,9 @@
     </div>
 </dialog>
 
-<div class="notification-toast-region" id="notificationToastRegion"
-    role="region" aria-label="Notifikasi" aria-live="polite" aria-relevant="additions"></div>
+<?php rn_notification_layers(); ?>
 
-<dialog class="notification-history-dialog" id="notificationHistory"
-    aria-labelledby="notificationHistoryTitle">
-    <div class="notification-history__panel">
-        <header class="notification-history__header">
-            <div>
-                <h2 id="notificationHistoryTitle">Riwayat notifikasi</h2>
-                <p>Notifikasi terbaru dari aktivitas akun ini.</p>
-            </div>
-            <button type="button" class="notification-history__close" data-notification-close aria-label="Tutup riwayat notifikasi">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                    <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
-            </button>
-        </header>
-        <div class="notification-history__list" id="notificationHistoryList" aria-live="polite">
-            <p class="notification-history__empty">Belum ada notifikasi.</p>
-        </div>
-        <footer class="notification-history__footer">
-            <span class="notification-history__hint">Riwayat tersimpan pada browser ini.</span>
-            <button type="button" class="btn btn-danger btn-sm" id="notificationClearAll">Hapus semua</button>
-        </footer>
-    </div>
-</dialog>
+
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <?php if (is_file(__DIR__ . '/../assets/js/app.js')): ?>
