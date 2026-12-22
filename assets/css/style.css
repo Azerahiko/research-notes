@@ -2634,7 +2634,7 @@ img.user-avatar {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   white-space: nowrap;
@@ -2650,8 +2650,8 @@ img.user-avatar {
   flex: 0 0 auto;
   min-width: 0;
   height: 34px;
-  padding-inline: 10px;
-  font-size: 12.5px;
+  padding-inline: 16px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
@@ -2749,6 +2749,7 @@ img.user-avatar {
   .findings-row-actions {
     width: 100%;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 8px;
   }
 
