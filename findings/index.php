@@ -115,7 +115,7 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </form>
 
-    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary findings-add-btn">+ Tambah Temuan</a>
+    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary findings-add-btn">Tambah Temuan</a>
 </div>
 
 <?php if ($flash_success !== ''): ?>

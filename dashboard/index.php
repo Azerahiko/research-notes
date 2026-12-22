@@ -75,8 +75,8 @@ require_once __DIR__ . '/../includes/header.php';
         </a>
     </div>
     <div class="actions">
-        <a href="<?= esc(BASE_URL) ?>/notes/create.php" class="btn btn-secondary">+ Catatan</a>
-        <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary">+ Temuan Bug</a>
+        <a href="<?= esc(BASE_URL) ?>/notes/create.php" class="btn btn-secondary">Tambah Catatan</a>
+        <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary">Tambah Temuan Bug</a>
     </div>
 </div>
 
