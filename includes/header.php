@@ -59,6 +59,15 @@ $initial   = $user_name !== ''
                     </svg>
                 </button>
                 <h1 class="topbar-title"><?= esc($page_title) ?></h1>
+                <button type="button" class="notification-btn" id="notificationButton"
+                    data-notification-user="<?= (int) ($_SESSION['user_id'] ?? 0) ?>"
+                    aria-label="Riwayat notifikasi" aria-haspopup="dialog" aria-controls="notificationHistory" aria-expanded="false">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Z" />
+                        <path d="M10 21h4" />
+                    </svg>
+                    <span class="notification-count" id="notificationCount" hidden></span>
+                </button>
                 <button type="button" class="theme-btn" data-theme-toggle aria-label="Ganti tema gelap atau terang">
                     <svg class="i-moon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />

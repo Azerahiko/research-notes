@@ -98,7 +98,9 @@ require_once __DIR__ . '/../includes/header.php';
                                     class="btn btn-primary btn-sm">Edit</a>
                                 <form method="POST"
                                     action="<?= esc(BASE_URL . '/notes/delete.php') ?>"
-                                    onsubmit="return confirm('Hapus catatan ini?');">
+                                    data-confirm
+                                    data-confirm-title="Hapus catatan ini?"
+                                    data-confirm-message="Catatan yang dihapus tidak dapat dipulihkan.">
                                     <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
                                     <input type="hidden" name="id" value="<?= (int) $note['id'] ?>">
                                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>

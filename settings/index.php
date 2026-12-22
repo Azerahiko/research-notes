@@ -262,7 +262,10 @@ $my_avatar = (string) ($me['foto_profil'] ?? '');
         </form>
 
         <?php if ($my_avatar !== ''): ?>
-            <form method="POST" class="remove-photo" onsubmit="return confirm('Hapus foto profil?');">
+            <form method="POST" class="remove-photo"
+                data-confirm
+                data-confirm-title="Hapus foto profil?"
+                data-confirm-message="Foto profil akan dihapus dan avatar kembali ke tampilan awal.">
                 <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
                 <input type="hidden" name="action" value="hapus_foto">
                 <button type="submit" class="btn btn-danger btn-sm">Hapus Foto</button>

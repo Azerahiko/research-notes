@@ -64,7 +64,9 @@ require_once __DIR__ . '/../includes/header.php';
                 <a href="<?= esc(BASE_URL . '/findings/edit.php?id=' . (int) $finding['id']) ?>" class="btn btn-primary btn-sm">Edit</a>
                 <form method="POST"
                     action="<?= esc(BASE_URL . '/findings/delete.php') ?>"
-                    onsubmit="return confirm('Hapus temuan ini beserta screenshot buktinya?');">
+                    data-confirm
+                    data-confirm-title="Hapus temuan ini?"
+                    data-confirm-message="Temuan beserta screenshot buktinya akan dihapus permanen.">
                     <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
                     <input type="hidden" name="id" value="<?= (int) $finding['id'] ?>">
                     <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
