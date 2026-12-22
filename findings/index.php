@@ -115,7 +115,14 @@ require_once __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </form>
 
-    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary findings-add-btn">Tambah Temuan</a>
+    <a href="<?= esc(BASE_URL) ?>/findings/create.php" class="btn btn-primary findings-add-btn">
+        <span class="btn-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            </svg>
+        </span>
+        <span>Tambah Temuan</span>
+    </a>
 </div>
 
 <?php if ($flash_success !== ''): ?>
@@ -161,20 +168,22 @@ require_once __DIR__ . '/../includes/header.php';
                                 </span>
                             </td>
                             <td data-label="Bukti"><?= !empty($item['bukti_gambar']) ? 'Ada' : '-' ?></td>
-                            <td data-label="Aksi" class="actions">
-                                <a href="<?= esc(BASE_URL . '/findings/detail.php?id=' . (int) $item['id']) ?>"
-                                    class="btn btn-secondary btn-sm">Lihat</a>
-                                <a href="<?= esc(BASE_URL . '/findings/edit.php?id=' . (int) $item['id']) ?>"
-                                    class="btn btn-primary btn-sm">Edit</a>
-                                <form method="POST"
-                                    action="<?= esc(BASE_URL . '/findings/delete.php') ?>"
-                                    data-confirm
-                                    data-confirm-title="Hapus temuan ini?"
-                                    data-confirm-message="Temuan beserta screenshot buktinya akan dihapus permanen.">
-                                    <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
-                                    <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                                    <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
-                                </form>
+                            <td data-label="Aksi" class="findings-actions-cell">
+                                <div class="findings-row-actions">
+                                    <a href="<?= esc(BASE_URL . '/findings/detail.php?id=' . (int) $item['id']) ?>"
+                                        class="btn btn-secondary btn-sm">Lihat</a>
+                                    <a href="<?= esc(BASE_URL . '/findings/edit.php?id=' . (int) $item['id']) ?>"
+                                        class="btn btn-primary btn-sm">Edit</a>
+                                    <form method="POST"
+                                        action="<?= esc(BASE_URL . '/findings/delete.php') ?>"
+                                        data-confirm
+                                        data-confirm-title="Hapus temuan ini?"
+                                        data-confirm-message="Temuan beserta screenshot buktinya akan dihapus permanen.">
+                                        <input type="hidden" name="csrf_token" value="<?= esc(csrf_token()) ?>">
+                                        <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                                        <button type="submit" class="btn btn-danger btn-sm">Hapus</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>

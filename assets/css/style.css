@@ -2505,18 +2505,21 @@ img.user-avatar {
 
 
 /* =========================================================
-   Findings page: stable columns, single-line badges/actions,
-   and a responsive filter/action layout.
+   Findings page layout
+   Keep native table cells; flex is limited to controls inside
+   the action cell so row borders span every column.
    ========================================================= */
 .findings-page-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
 }
 
 .findings-filter-bar {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
@@ -2525,39 +2528,41 @@ img.user-avatar {
 }
 
 .findings-filter-bar input[type="text"] {
-  flex: 1 1 210px;
+  flex: 1 1 190px;
   width: auto;
-  min-width: 160px;
+  min-width: 170px;
 }
 
 .findings-filter-bar select {
-  flex: 1 1 140px;
+  flex: 1 1 135px;
   width: auto;
-  min-width: 124px;
+  min-width: 125px;
   padding-right: 34px;
   padding-left: 14px;
 }
 
 .findings-filter-bar .btn {
   flex: 0 0 auto;
-  padding-inline: 17px;
+  padding-inline: 16px;
 }
 
 .findings-add-btn {
   flex: 0 0 auto;
+  min-width: 0;
   white-space: nowrap;
-  min-width: max-content;
 }
 
 .findings-table {
   width: 100%;
-  min-width: 920px;
+  min-width: 900px;
   table-layout: fixed;
+  border-collapse: collapse;
 }
 
 .findings-table th,
 .findings-table td {
-  padding-inline: 12px;
+  box-sizing: border-box;
+  padding: 13px 10px;
 }
 
 .findings-table th {
@@ -2565,62 +2570,96 @@ img.user-avatar {
 }
 
 .findings-table th:nth-child(1),
-.findings-table td:nth-child(1) { width: 26%; }
+.findings-table td:nth-child(1) { width: 28%; }
 .findings-table th:nth-child(2),
-.findings-table td:nth-child(2) { width: 14%; }
+.findings-table td:nth-child(2) { width: 13%; }
 .findings-table th:nth-child(3),
 .findings-table td:nth-child(3) { width: 12%; }
 .findings-table th:nth-child(4),
-.findings-table td:nth-child(4) { width: 15%; }
+.findings-table td:nth-child(4) { width: 14%; }
 .findings-table th:nth-child(5),
 .findings-table td:nth-child(5) { width: 8%; }
 .findings-table th:nth-child(6),
 .findings-table td:nth-child(6) { width: 25%; }
 
+.findings-table tbody tr > td {
+  border-bottom: 1px solid var(--outline-v);
+  vertical-align: middle;
+}
+
+.findings-table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+
+.findings-table td:first-child strong {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.findings-table td:first-child small {
+  display: block;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+
 .findings-table .badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  margin: 0;
   white-space: nowrap;
   word-break: keep-all;
   overflow-wrap: normal;
-  max-width: none;
-  margin-right: 0;
 }
 
-.findings-table td[data-label="Bukti"],
-.findings-table th:nth-child(5) {
+.findings-table th:nth-child(5),
+.findings-table td[data-label="Bukti"] {
   text-align: center;
-}
-
-.findings-table td.actions {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
   white-space: nowrap;
 }
 
-.findings-table td.actions form {
+/* This cell must remain a table-cell on desktop. */
+.findings-table td.findings-actions-cell {
+  display: table-cell;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--outline-v);
+}
+
+.findings-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.findings-row-actions form {
   display: inline-flex;
   flex: 0 0 auto;
   margin: 0;
 }
 
-.findings-table td.actions .btn {
+.findings-row-actions .btn {
   flex: 0 0 auto;
-  padding-inline: 11px;
+  min-width: 0;
+  height: 34px;
+  padding-inline: 10px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 
-@media screen and (min-width: 1201px) {
-  .findings-page-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
-
+/* Compact laptop and tablet: wrap filters, keep the table scrollable. */
 @media screen and (min-width: 701px) and (max-width: 1200px) {
   .findings-page-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
   }
 
   .findings-filter-bar {
@@ -2641,6 +2680,7 @@ img.user-avatar {
   }
 }
 
+/* Mobile: the shared table-stack rules turn each finding into a card. */
 @media screen and (max-width: 700px) {
   .findings-page-header {
     display: flex;
@@ -2651,6 +2691,7 @@ img.user-avatar {
 
   .findings-filter-bar {
     flex-wrap: wrap;
+    width: 100%;
   }
 
   .findings-filter-bar input[type="text"] {
@@ -2668,20 +2709,27 @@ img.user-avatar {
   }
 
   .findings-add-btn {
+    position: static !important;
     width: max-content;
     max-width: 100%;
     min-width: 0;
-    white-space: nowrap;
+    min-height: 42px;
+    height: 42px;
+    padding: 0 18px;
+    align-self: flex-start;
+    box-shadow: none;
   }
 
   .findings-table {
+    width: 100%;
     min-width: 0;
     table-layout: auto;
   }
 
-  .findings-table td {
-    min-width: 0;
-    overflow-wrap: normal;
+  /* Desktop column percentages must not constrain stacked mobile cards. */
+  .findings-table td:nth-child(n) {
+    width: 100%;
+    border-bottom: 0;
   }
 
   .findings-table td[data-label="Kategori"],
@@ -2690,16 +2738,23 @@ img.user-avatar {
     white-space: nowrap;
   }
 
-  .findings-table td.actions {
-    flex-wrap: nowrap;
+  .findings-table td.findings-actions-cell {
+    display: flex;
     justify-content: flex-start;
-    overflow-x: auto;
-    max-width: 100%;
-    padding-bottom: 2px;
+    white-space: normal;
+    border-top: 1px solid var(--outline-v);
+    border-bottom: 0;
   }
 
-  .findings-table td.actions .btn {
-    padding-inline: 12px;
+  .findings-row-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .findings-row-actions .btn {
+    height: 36px;
+    padding-inline: 13px;
   }
 }
 
@@ -2710,5 +2765,6 @@ img.user-avatar {
 
   .findings-add-btn {
     width: 100%;
+    align-self: stretch;
   }
 }
