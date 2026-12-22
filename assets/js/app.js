@@ -73,6 +73,14 @@
     return;
   }
 
+  // Halaman error
+  if (has('.error-card')) {
+    gsap.from('.error-card', { y: 24, opacity: 0, duration: 0.6, ease: 'power3.out' });
+    gsap.from('.error-code', { scale: 0.85, opacity: 0, duration: 0.7, delay: 0.15, ease: 'back.out(1.7)' });
+    startWaves();
+    return;
+  }
+
   // Satu urutan saat halaman dibuka
   // page-header hanya memudar: transform di sana membuat tombol fixed (FAB) ikut bergeser
   if (has('.content > .page-header')) gsap.from('.content > .page-header', { opacity: 0, duration: 0.45, ease: 'power3.out', clearProps: 'all' });

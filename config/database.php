@@ -48,14 +48,24 @@ $db_name = 'db_research_notes';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
+// Tampilkan halaman error server. Halaman itu tidak memakai database,
+// jadi tetap aman dipakai saat koneksi database bermasalah.
+function show_error_page(int $code = 500): void
+{
+    if (headers_sent()) {
+        echo 'Terjadi kesalahan pada server. Silakan coba lagi.';
+        return;
+    }
+
+    $error_code = $code; // dibaca oleh error/50x.php
+    require __DIR__ . '/../error/50x.php';
+}
+
 // Exception yang tidak tertangkap (mis. query gagal) ditangani di satu tempat:
 // detail dicatat ke log, pengguna hanya melihat pesan umum.
 set_exception_handler(function (Throwable $e): void {
     error_log(sprintf('Uncaught %s: %s di %s:%d', get_class($e), $e->getMessage(), $e->getFile(), $e->getLine()));
-    if (!headers_sent()) {
-        http_response_code(500);
-    }
-    echo 'Terjadi kesalahan pada server. Silakan coba lagi.';
+    show_error_page(500);
 });
 
 try {
@@ -63,8 +73,8 @@ try {
     mysqli_set_charset($conn, 'utf8mb4');
 } catch (mysqli_sql_exception $e) {
     error_log('Koneksi DB gagal: ' . $e->getMessage());
-    http_response_code(500);
-    exit('Terjadi gangguan koneksi ke database');
+    show_error_page(503);
+    exit;
 }
 
 // Deteksi HTTPS, termasuk di belakang reverse proxy jika TRUST_PROXY = true.
