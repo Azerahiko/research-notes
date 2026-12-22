@@ -43,7 +43,7 @@ define('FINDING_COLUMNS', 'id, note_id, nama_fitur, lokasi_halaman, kategori, ke
 
 $db_host = 'localhost';
 $db_user = 'root';
-$db_pass = '0501';
+$db_pass = '';
 $db_name = 'db_research_notes';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
