@@ -1383,6 +1383,9 @@ img.user-avatar {
   justify-content: center;
   gap: 12px;
 }
+.error-actions .btn:only-child {
+  min-width: 160px;
+}
 .error-note {
   display: block;
   margin-top: 20px;
@@ -1393,5 +1396,6 @@ img.user-avatar {
   }
   .error-actions .btn {
     flex: 1 1 100%;
+    min-width: 0;
   }
 }

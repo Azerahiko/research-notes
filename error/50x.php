@@ -84,7 +84,6 @@ if ($code === 503) {
 
         <div class="error-actions">
             <button type="button" class="btn btn-primary" onclick="location.reload()">Coba Lagi</button>
-            <a href="<?= $h($base) ?>/index.php" class="btn btn-secondary">Ke Halaman Utama</a>
         </div>
         <small class="error-note">Jika masalah berlanjut, hubungi administrator.</small>
     </main>

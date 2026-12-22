@@ -89,7 +89,6 @@ header('X-Robots-Tag: noindex');
         <p><?= $h($description) ?></p>
 
         <div class="error-actions">
-            <a href="<?= $h($primary_url) ?>" class="btn btn-primary"><?= $h($primary_label) ?></a>
             <button type="button" class="btn btn-secondary" data-home="<?= $h($primary_url) ?>"
                 onclick="history.length > 1 ? history.back() : (location.href = this.dataset.home)">Kembali</button>
         </div>
